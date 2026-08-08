@@ -1,30 +1,69 @@
 import 'package:flutter/material.dart';
-import 'screens/home_page.dart';
+import 'screens/login_page.dart';
+import 'screens/main_navigation.dart';
 
 void main() {
   runApp(const AccountingApp());
 }
+
+// Global notifier สำหรับเปลี่ยน Theme
+final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier<ThemeMode>(
+  ThemeMode.light,
+);
 
 class AccountingApp extends StatelessWidget {
   const AccountingApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Accounting App',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.teal,
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
-        appBarTheme: const AppBarTheme(
-          centerTitle: true,
-          elevation: 0,
-        ),
-      ),
-      home: const HomePage(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeNotifier,
+      builder: (context, currentMode, child) {
+        return MaterialApp(
+          title: 'Premium Accounting App',
+          debugShowCheckedModeBanner: false,
+
+          themeMode: currentMode,
+
+          // Light Theme
+          theme: ThemeData(
+            useMaterial3: true,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF6366F1),
+              brightness: Brightness.light,
+            ),
+            scaffoldBackgroundColor: const Color(0xFFF9FAFB),
+            cardTheme: const CardThemeData(
+              color: Colors.white,
+              elevation: 2,
+              margin: EdgeInsets.symmetric(vertical: 8),
+            ),
+          ),
+
+          // Dark Theme
+          darkTheme: ThemeData(
+            useMaterial3: true,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF818CF8),
+              brightness: Brightness.dark,
+            ),
+            scaffoldBackgroundColor: const Color(0xFF0F172A),
+            cardTheme: const CardThemeData(
+              color: Color(0xFF1E293B),
+              elevation: 2,
+              margin: EdgeInsets.symmetric(vertical: 8),
+            ),
+          ),
+
+          // หน้าเริ่มต้น
+          initialRoute: '/login',
+
+          routes: {
+            '/login': (context) => const LoginPage(),
+            '/main': (context) => const MainNavigation(),
+          },
+        );
+      },
     );
   }
 }
