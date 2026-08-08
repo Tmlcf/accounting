@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../main.dart'; // To access themeNotifier
+import '../services/api_service.dart';
 
 class SettingPage extends StatefulWidget {
   const SettingPage({super.key});
@@ -193,8 +194,31 @@ class _SettingPageState extends State<SettingPage> {
 
             // Log Out Button
             ElevatedButton.icon(
-              onPressed: () {
-                Navigator.pushReplacementNamed(context, '/login');
+              onPressed: () async {
+                showDialog(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (context) {
+                    return const AlertDialog(
+                      content: Row(
+                        children: [
+                          CircularProgressIndicator(),
+                          SizedBox(width: 24),
+                          Text('กำลังออกจากระบบ...'),
+                        ],
+                      ),
+                    );
+                  },
+                );
+
+                try {
+                  await ApiService.logout();
+                } catch (_) {}
+
+                if (mounted) {
+                  Navigator.pop(context); // Close dialog
+                  Navigator.pushReplacementNamed(context, '/login');
+                }
               },
               icon: const Icon(Icons.logout),
               label: const Text('Log Out'),

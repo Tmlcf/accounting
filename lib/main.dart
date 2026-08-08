@@ -6,10 +6,8 @@ void main() {
   runApp(const AccountingApp());
 }
 
-// Global notifier สำหรับเปลี่ยน Theme
-final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier<ThemeMode>(
-  ThemeMode.light,
-);
+// A global notifier to handle theme changes dynamically
+final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
 
 class AccountingApp extends StatelessWidget {
   const AccountingApp({super.key});
