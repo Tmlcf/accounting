@@ -71,7 +71,6 @@ class _LoginPageState extends State<LoginPage> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            final theme = Theme.of(context);
             return AlertDialog(
               title: const Text(
                 'สมัครสมาชิกใหม่',
@@ -174,13 +173,15 @@ class _LoginPageState extends State<LoginPage> {
                               setDialogState(() {
                                 registerLoading = false;
                               });
-                              String errorMsg = e.toString().replaceAll('Exception: ', '');
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(errorMsg),
-                                  backgroundColor: Colors.redAccent,
-                                ),
-                              );
+                              final String errorMsg = e.toString().replaceAll('Exception: ', '');
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(errorMsg),
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
+                              }
                             }
                           }
                         },
@@ -217,7 +218,7 @@ class _LoginPageState extends State<LoginPage> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withOpacity(0.1),
+                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(

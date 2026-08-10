@@ -195,6 +195,7 @@ class _SettingPageState extends State<SettingPage> {
             // Log Out Button
             ElevatedButton.icon(
               onPressed: () async {
+                final nav = Navigator.of(context);
                 showDialog(
                   context: context,
                   barrierDismissible: false,
@@ -216,8 +217,8 @@ class _SettingPageState extends State<SettingPage> {
                 } catch (_) {}
 
                 if (mounted) {
-                  Navigator.pop(context); // Close dialog
-                  Navigator.pushReplacementNamed(context, '/login');
+                  nav.pop(); // Close dialog
+                  nav.pushReplacementNamed('/login');
                 }
               },
               icon: const Icon(Icons.logout),
