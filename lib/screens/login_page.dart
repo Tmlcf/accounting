@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -21,23 +22,183 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _handleLogin() {
+  void _handleLogin() async {
     if (_formKey.currentState!.validate()) {
       setState(() {
         _isLoading = true;
       });
 
-      // Simulate network request
-      Future.delayed(const Duration(seconds: 1), () {
+      try {
+        await ApiService.login(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        );
+
         if (mounted) {
           setState(() {
             _isLoading = false;
           });
-          // Navigate to main navigation
           Navigator.pushReplacementNamed(context, '/main');
         }
-      });
+      } catch (e) {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+          String errorMsg = e.toString().replaceAll('Exception: ', '');
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+      }
     }
+  }
+
+  void _showRegisterDialog() {
+    final fnameController = TextEditingController();
+    final lnameController = TextEditingController();
+    final emailController = TextEditingController();
+    final passwordController = TextEditingController();
+    final registerFormKey = GlobalKey<FormState>();
+    bool registerLoading = false;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text(
+                'สมัครสมาชิกใหม่',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: registerFormKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextFormField(
+                        controller: fnameController,
+                        decoration: const InputDecoration(
+                          labelText: 'ชื่อจริง',
+                          prefixIcon: Icon(Icons.person_outline),
+                        ),
+                        validator: (value) => value == null || value.trim().isEmpty
+                            ? 'โปรดกรอกชื่อจริง'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: lnameController,
+                        decoration: const InputDecoration(
+                          labelText: 'นามสกุล',
+                          prefixIcon: Icon(Icons.person_outline),
+                        ),
+                        validator: (value) => value == null || value.trim().isEmpty
+                            ? 'โปรดกรอกนามสกุล'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(
+                          labelText: 'อีเมล',
+                          prefixIcon: Icon(Icons.email_outlined),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'โปรดกรอกอีเมล';
+                          }
+                          if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                              .hasMatch(value)) {
+                            return 'โปรดกรอกที่อยู่อีเมลที่ถูกต้อง';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: passwordController,
+                        obscureText: true,
+                        decoration: const InputDecoration(
+                          labelText: 'รหัสผ่าน',
+                          prefixIcon: Icon(Icons.lock_outlined),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'โปรดกรอกรหัสผ่าน';
+                          }
+                          if (value.length < 6) {
+                            return 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: registerLoading ? null : () => Navigator.pop(context),
+                  child: const Text('ยกเลิก'),
+                ),
+                ElevatedButton(
+                  onPressed: registerLoading
+                      ? null
+                      : () async {
+                          if (registerFormKey.currentState!.validate()) {
+                            setDialogState(() {
+                              registerLoading = true;
+                            });
+
+                            try {
+                              await ApiService.register(
+                                fname: fnameController.text.trim(),
+                                lname: lnameController.text.trim(),
+                                email: emailController.text.trim(),
+                                password: passwordController.text,
+                              );
+                              if (context.mounted) {
+                                Navigator.pop(context); // Close dialog
+                                Navigator.pushReplacementNamed(context, '/main');
+                              }
+                            } catch (e) {
+                              setDialogState(() {
+                                registerLoading = false;
+                              });
+                              final String errorMsg = e.toString().replaceAll('Exception: ', '');
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(errorMsg),
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
+                              }
+                            }
+                          }
+                        },
+                  child: registerLoading
+                      ? const SizedBox(
+                          height: 16,
+                          width: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('สมัครสมาชิก'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -53,12 +214,11 @@ class _LoginPageState extends State<LoginPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 40),
-              // App Logo / Header section
               Center(
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withOpacity(0.1),
+                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -70,7 +230,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 24),
               Text(
-                'Welcome Back',
+                'ยินดีต้อนรับกลับมา',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.bold,
@@ -79,7 +239,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Login to manage your accounts and settings',
+                'เข้าสู่ระบบเพื่อจัดการบัญชีและการตั้งค่าของคุณ',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: isDark ? Colors.grey[400] : Colors.grey[600],
@@ -98,8 +258,8 @@ class _LoginPageState extends State<LoginPage> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
-                        labelText: 'Email Address',
-                        hintText: 'Enter your email',
+                        labelText: 'ที่อยู่อีเมล',
+                        hintText: 'กรอกอีเมลของคุณ',
                         prefixIcon: const Icon(Icons.email_outlined),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -113,10 +273,10 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your email';
+                          return 'โปรดกรอกอีเมลของคุณ';
                         }
                         if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-                          return 'Please enter a valid email address';
+                          return 'โปรดกรอกที่อยู่อีเมลที่ถูกต้อง';
                         }
                         return null;
                       },
@@ -128,8 +288,8 @@ class _LoginPageState extends State<LoginPage> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        labelText: 'Password',
-                        hintText: 'Enter your password',
+                        labelText: 'รหัสผ่าน',
+                        hintText: 'กรอกรหัสผ่านของคุณ',
                         prefixIcon: const Icon(Icons.lock_outlined),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -155,10 +315,10 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Please enter your password';
+                          return 'โปรดกรอกรหัสผ่านของคุณ';
                         }
                         if (value.length < 6) {
-                          return 'Password must be at least 6 characters';
+                          return 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร';
                         }
                         return null;
                       },
@@ -172,12 +332,12 @@ class _LoginPageState extends State<LoginPage> {
                         onPressed: () {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Forgot Password flow is coming soon!'),
+                              content: Text('ระบบกู้คืนรหัสผ่านจะเปิดใช้งานเร็วๆ นี้!'),
                             ),
                           );
                         },
                         child: Text(
-                          'Forgot Password?',
+                          'ลืมรหัสผ่าน?',
                           style: TextStyle(
                             color: theme.colorScheme.primary,
                             fontWeight: FontWeight.w600,
@@ -209,7 +369,7 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                             )
                           : const Text(
-                              'Login',
+                              'เข้าสู่ระบบ',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -221,7 +381,6 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 32),
 
-              // Divider
               Row(
                 children: [
                   Expanded(
@@ -233,7 +392,7 @@ class _LoginPageState extends State<LoginPage> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      'Or connect with',
+                      'หรือเชื่อมต่อด้วย',
                       style: TextStyle(
                         color: isDark ? Colors.grey[400] : Colors.grey[600],
                         fontSize: 12,
@@ -250,7 +409,6 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 24),
 
-              // Social Logins
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
@@ -270,26 +428,19 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 40),
 
-              // Register Link
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    "Don't have an account?",
+                    'ยังไม่มีบัญชีผู้ใช้?',
                     style: TextStyle(
                       color: isDark ? Colors.grey[400] : Colors.grey[600],
                     ),
                   ),
                   TextButton(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Registration flow is coming soon!'),
-                        ),
-                      );
-                    },
+                    onPressed: _showRegisterDialog,
                     child: Text(
-                      'Sign Up',
+                      'สมัครสมาชิก',
                       style: TextStyle(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.bold,

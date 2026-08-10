@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import 'screens/login_page.dart';
 import 'screens/main_navigation.dart';
+import 'screens/add_transaction_page.dart';
 
 void main() {
   runApp(const AccountingApp());
 }
 
-// Global notifier สำหรับเปลี่ยน Theme
-final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier<ThemeMode>(
-  ThemeMode.light,
-);
+// A global notifier to handle theme changes dynamically
+final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
 
 class AccountingApp extends StatelessWidget {
   const AccountingApp({super.key});
@@ -61,6 +60,21 @@ class AccountingApp extends StatelessWidget {
           routes: {
             '/login': (context) => const LoginPage(),
             '/main': (context) => const MainNavigation(),
+            // Add Transaction (no arguments = create mode)
+            '/add_transaction': (context) => const AddTransactionPage(),
+          },
+
+          // onGenerateRoute handles routes that need arguments (e.g. edit mode)
+          onGenerateRoute: (settings) {
+            if (settings.name == '/edit_transaction') {
+              return MaterialPageRoute(
+                builder: (context) => AddTransactionPage(
+                  transaction: settings.arguments as dynamic,
+                ),
+                settings: settings,
+              );
+            }
+            return null;
           },
         );
       },
